@@ -8,6 +8,7 @@
   "vm": {
     "x86": {
       "qemu": "C:/qemu/qemu-system-x86_64.exe",
+      "qemu_data": "C:/qemu/share/qemu",
       "image": "vm/bionic-amd64.img",
       "format": "qcow2",
       "port": 2224,

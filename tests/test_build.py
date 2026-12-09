@@ -17,6 +17,14 @@ class BuildKitTests(unittest.TestCase):
         self.assertIn('arm', cfg['vm'])
         self.assertIn('asset', cfg['projects'])
 
+    def test_other_pc_guide_exists(self):
+        path = os.path.join(ROOT, 'docs', '另一台电脑打包说明.md')
+        self.assertTrue(os.path.isfile(path))
+        with open(path, 'r', encoding='utf-8') as handle:
+            text = handle.read()
+        for phrase in ('build.py --check', 'bionic-amd64.img', 'bionic-arm64.qcow2'):
+            self.assertIn(phrase, text)
+
     def test_missing_image_is_reported(self):
         cfg = {
             'ssh': {},
@@ -26,6 +34,18 @@ class BuildKitTests(unittest.TestCase):
         }
         errors = build.check_config(cfg)
         self.assertTrue(any('不存在' in item for item in errors))
+
+    def test_qemu_command_arch_profiles(self):
+        arm = {'qemu': 'qemu-arm.exe', 'image': 'arm.qcow2', 'format': 'qcow2',
+               'port': 2222, 'bios': 'bios.fd', 'memory': 4096, 'smp': 4}
+        x86 = {'qemu': 'qemu-x86.exe', 'image': 'x86.img', 'format': 'qcow2',
+               'port': 2224, 'memory': 4096, 'smp': 4}
+        arm_cmd = build.qemu_command('arm', arm)
+        x86_cmd = build.qemu_command('x86', x86)
+        self.assertIn('virtio-net-pci', ' '.join(arm_cmd))
+        self.assertIn('bios.fd', ' '.join(arm_cmd))
+        self.assertIn('e1000', ' '.join(x86_cmd))
+        self.assertIn('media=disk', ' '.join(x86_cmd))
 
     def test_portable_zip_contains_binary_and_readme(self):
         project = {'package_name': 'demo', 'icon': ''}

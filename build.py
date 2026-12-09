@@ -79,13 +79,18 @@ def qemu_command(arch, vm):
     command = [vm['qemu']]
     if arch == 'arm':
         command += ['-M', 'virt', '-cpu', 'cortex-a72']
+    if vm.get('qemu_data'):
+        command += ['-L', vm['qemu_data']]
     command += ['-m', str(vm.get('memory', 4096)), '-smp', str(vm.get('smp', 4))]
-    command += ['-drive', 'file=%s,format=%s,if=virtio' % (vm['image'], vm.get('format', 'qcow2'))]
-    command += ['-netdev', 'user,id=n1,hostfwd=tcp::%s-:22' % vm['port']]
-    command += ['-device', 'virtio-net-pci,netdev=n1']
     if arch == 'arm':
+        command += ['-drive', 'file=%s,format=%s,if=virtio' % (vm['image'], vm.get('format', 'qcow2'))]
+        command += ['-netdev', 'user,id=n1,hostfwd=tcp::%s-:22' % vm['port']]
+        command += ['-device', 'virtio-net-pci,netdev=n1']
         command += ['-bios', vm['bios']]
-    if arch == 'x86':
+    else:
+        command += ['-drive', 'file=%s,format=%s,media=disk' % (vm['image'], vm.get('format', 'qcow2'))]
+        command += ['-netdev', 'user,id=n1,hostfwd=tcp::%s-:22' % vm['port']]
+        command += ['-device', 'e1000,netdev=n1']
         command += ['-display', 'none']
     if vm.get('serial'):
         command += ['-serial', 'file:%s' % vm['serial']]
