@@ -1,0 +1,11 @@
+vm/*
+!vm/.gitkeep
+keys/*
+!keys/.gitkeep
+projects/*
+!projects/.gitkeep
+config.json
+out/
+logs/
+__pycache__/
+*.pyc
