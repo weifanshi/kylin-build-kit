@@ -99,7 +99,7 @@ out/固定资产台账统计_x86.zip
 out/固定资产台账统计_arm.zip
 ```
 
-支持项目：`asset`、`audit`、`bank`，可在 `config.json` 中继续加。
+支持项目：`asset`、`audit`、`bank`、`five`，可在 `config.json` 中继续加。
 
 ## 虚拟机已启动时
 
