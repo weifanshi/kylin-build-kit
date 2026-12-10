@@ -16,7 +16,7 @@
       "smp": 4,
       "bios": "",
       "nic": "e1000",
-      "serial": "logs/qemu_x86.log"
+      "serial": "logs/serial_x86.log"
     },
     "arm": {
       "qemu": "C:/qemu/qemu-system-aarch64.exe",
@@ -26,7 +26,7 @@
       "memory": 4096,
       "smp": 4,
       "bios": "vm/edk2-aarch64-code.fd",
-      "serial": "logs/qemu_arm.log"
+      "serial": "logs/serial_arm.log"
     }
   },
   "projects": {
@@ -35,19 +35,22 @@
       "spec": "固定资产台账统计_kylin.spec",
       "binary": "固定资产台账统计",
       "package_name": "固定资产台账统计",
-      "icon": "projects/asset-ledger-kylin/app_icon.png"
+      "icon": "projects/asset-ledger-kylin/app_icon.png",
+      "slug": "asset-ledger"
     },
     "audit": {
       "source": "projects/audit-charts-kylin",
       "spec": "packaging/audit_charts.spec",
       "binary": "审计图表分析",
-      "package_name": "审计图表分析"
+      "package_name": "审计图表分析",
+      "slug": "audit-charts"
     },
     "bank": {
       "source": "projects/bank-recon-tool/银行对账检查",
       "spec": "packaging/bankrecon_onefile.spec",
       "binary": "银行对账检查",
-      "package_name": "银行对账检查"
+      "package_name": "银行对账检查",
+      "slug": "bank-recon"
     }
   }
 }
