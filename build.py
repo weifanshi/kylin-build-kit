@@ -271,18 +271,22 @@ def build_project(arch, project_name, cfg, skip_vm=False, keep_vm=False):
     vm = cfg['vm'][arch]
     proc = None
     log = None
+    out_root = cfg.get('output_dir') or 'out'
+    if not os.path.isabs(out_root):
+        out_root = os.path.join(ROOT, out_root)
+    os.makedirs(out_root, exist_ok=True)
     if not skip_vm:
         proc, log = start_vm(arch, vm)
     try:
         if not wait_ssh(vm, cfg):
             raise RuntimeError('%s SSH 未就绪，检查虚拟机镜像和端口' % arch)
         remote = remote_build(arch, vm, project, cfg)
-        temp_dir = os.path.join(ROOT, 'out', arch)
+        temp_dir = os.path.join(out_root, arch)
         os.makedirs(temp_dir, exist_ok=True)
         binary = download_binary(arch, vm, remote, project, cfg,
                                  os.path.join(temp_dir, project['binary']))
         os.chmod(binary, 0o755)
-        zip_path = make_portable(project, binary, arch, os.path.join(ROOT, 'out'))
+        zip_path = make_portable(project, binary, arch, out_root)
         print('OK %s %s: %s' % (project_name, arch, zip_path))
         return zip_path
     finally:
