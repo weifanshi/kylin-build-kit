@@ -126,3 +126,21 @@ python build.py --project asset --arch all --skip-vm
 - `build.py` 已支持 `nic` 字段，默认仍是 `e1000`，不影响原 bionic 镜像；
 - 远端路径固定为 `/home/<ssh.user>/kylin-builds`，下载前把中文产物名改成 `.kylin-package.bin`，避免 Windows scp 对中文远端名的协议校验失败；
 - `setup.ps1` 已修正 `Get-Command` 的误报（原先会把 python/ssh/scp/tar 报成 MISS）。
+
+## 便携包规范（与既往发行一致）
+
+`build.py` 的 `make_portable` 已统一按以下规范出包：
+
+```
+<slug>-<arch>/
+├── <程序名>_<x86_64|ARM64>        # 0755
+├── 安装.sh                        # 0755，生成桌面启动器
+├── <程序名>_<arch>.desktop        # 0644
+├── app_icon.png                   # 0644，启动器图标
+├── 使用说明.txt                   # 0644
+└── SHA256SUMS.txt                 # 0644
+```
+
+- 目录、二进制名带架构后缀；`slug` 在 `config.json` 的 `projects.*` 中配置；
+- `安装.sh` 把图标复制到 `~/.local/share/icons/hicolor/256x256/apps/`，在 `~/桌面`（或 `~/Desktop`）写 `.desktop` 并 `gio set metadata::trusted`；
+- zip 用 `create_system=3` 写入 Unix 权限，避免解压后丢执行位。
