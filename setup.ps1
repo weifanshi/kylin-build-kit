@@ -3,20 +3,26 @@ $ErrorActionPreference = 'Stop'
 Write-Host 'Kylin build kit self-check' -ForegroundColor Cyan
 $ok = $true
 
-function Check($name, $path) {
+function CheckFile($name, $path) {
     if (Test-Path $path) { Write-Host "OK  $name" -ForegroundColor Green }
     else { Write-Host "MISS $name -> $path" -ForegroundColor Red; $script:ok = $false }
 }
 
-Check 'python' (Get-Command python -ErrorAction SilentlyContinue)
-Check 'ssh' (Get-Command ssh -ErrorAction SilentlyContinue)
-Check 'scp' (Get-Command scp -ErrorAction SilentlyContinue)
-Check 'tar' (Get-Command tar -ErrorAction SilentlyContinue)
-Check 'config.json' 'config.json'
-Check 'x86 image' 'vm/bionic-amd64.img'
-Check 'ARM image' 'vm/bionic-arm64.qcow2'
-Check 'ARM BIOS' 'vm/edk2-aarch64-code.fd'
-Check 'SSH key' 'keys/id_ed25519'
+function CheckCmd($name) {
+    $cmd = Get-Command $name -ErrorAction SilentlyContinue
+    if ($cmd) { Write-Host "OK  $name -> $($cmd.Source)" -ForegroundColor Green }
+    else { Write-Host "MISS $name -> 不在 PATH" -ForegroundColor Red; $script:ok = $false }
+}
+
+CheckCmd 'python'
+CheckCmd 'ssh'
+CheckCmd 'scp'
+CheckCmd 'tar'
+CheckFile 'config.json' 'config.json'
+CheckFile 'x86 image' 'vm/bionic-amd64.img'
+CheckFile 'ARM image' 'vm/bionic-arm64.qcow2'
+CheckFile 'ARM BIOS' 'vm/edk2-aarch64-code.fd'
+CheckFile 'SSH key' 'keys/id_ed25519'
 
 if (-not $ok) {
     Write-Host 'Some prerequisites are missing. See README.md.' -ForegroundColor Yellow
