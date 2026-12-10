@@ -5,9 +5,11 @@ Run from this directory after copying VM images and source projects.
 Only standard-library Python and the system `ssh`, `scp`, `tar` are required.
 """
 import argparse
+import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -152,22 +154,115 @@ def download_binary(arch, vm, remote, project, cfg, destination):
     return destination
 
 
+def _write_text(path, text, mode, bom=False):
+    with open(path, 'w', encoding='utf-8-sig' if bom else 'utf-8', newline='\n') as handle:
+        handle.write(text)
+    os.chmod(path, mode)
+
+
 def make_portable(project, binary, arch, output_dir):
-    folder = '%s_%s' % (project['package_name'], arch)
+    label = 'x86_64' if arch == 'x86' else 'ARM64'
+    slug = project.get('slug') or project.get('remote_dir') or 'app'
+    folder = '%s-%s' % (slug, label.lower())
     target = os.path.join(output_dir, folder)
+    if os.path.isdir(target):
+        shutil.rmtree(target)
     os.makedirs(target, exist_ok=True)
-    shutil.copy2(binary, os.path.join(target, os.path.basename(binary)))
-    icon = project.get('icon')
-    if icon and os.path.isfile(icon):
-        shutil.copy2(icon, os.path.join(target, os.path.basename(icon)))
-    with open(os.path.join(target, '使用说明.txt'), 'w', encoding='utf-8') as handle:
-        handle.write('麒麟 V10 %s 便携版\n首次运行前请确认程序可执行权限。\n' % arch)
+
+    name = '%s_%s' % (project['package_name'], label)
+    bin_path = os.path.join(target, name)
+    shutil.copy2(binary, bin_path)
+    os.chmod(bin_path, 0o755)
+
+    icon_src = project.get('icon')
+    if not icon_src or not os.path.isfile(icon_src):
+        icon_src = os.path.join(os.path.dirname(binary), 'app_icon.png')
+    if os.path.isfile(icon_src):
+        shutil.copy2(icon_src, os.path.join(target, 'app_icon.png'))
+        os.chmod(os.path.join(target, 'app_icon.png'), 0o644)
+
+    desktop = '''[Desktop Entry]
+Type=Application
+Name=%s
+Comment=%s（便携版）
+Exec=sh -c "cd \\"$(dirname \\"$1\\")\\" && exec \\"./%s\\"" sh %%k
+Icon=app_icon
+Terminal=false
+Categories=Office;
+''' % (name, project['package_name'], name)
+    _write_text(os.path.join(target, name + '.desktop'), desktop, 0o644)
+
+    install = '''#!/bin/bash
+set -e
+DIR="$(cd "$(dirname "$0")" && pwd)"
+BIN="$DIR/%s"
+chmod +x "$BIN" "$DIR/安装.sh"
+ICON_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
+mkdir -p "$ICON_DIR"
+cp "$DIR/app_icon.png" "$ICON_DIR/%s.png"
+DESK="$HOME/桌面"
+[ -d "$DESK" ] || DESK="$HOME/Desktop"
+mkdir -p "$DESK"
+cat > "$DESK/%s.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=%s
+Comment=%s（便携版）
+Exec=$BIN
+Icon=$ICON_DIR/%s.png
+Terminal=false
+Categories=Office;
+EOF
+chmod +x "$DESK/%s.desktop"
+gio set "$DESK/%s.desktop" metadata::trusted true 2>/dev/null || true
+echo "安装完成：桌面已生成「%s」启动器。"
+''' % (name, name, name, name, project['package_name'], name, name, name, name)
+    _write_text(os.path.join(target, '安装.sh'), install, 0o755)
+
+    readme = '''%s（%s）便携版
+
+一、适用系统
+- %s：麒麟 V10 桌面/服务器版
+- 目标机无需安装 Python、无需联网。
+
+二、安装
+1. 整个文件夹拷到麒麟机器；
+2. 双击「安装.sh」（或终端执行 bash 安装.sh）；
+3. 桌面生成「%s」启动器；
+4. 首次运行若被安全中心拦截，选择“始终允许”。
+
+三、说明
+- 支持导入 .et / .xls / .xlsx；带打开密码的文件会弹窗要密码；
+- 密码只用于本次解密，不保存。
+
+四、校验
+sha256sum -c SHA256SUMS.txt
+''' % (project['package_name'], arch, label, name)
+    _write_text(os.path.join(target, '使用说明.txt'), readme, 0o644, bom=True)
+
+    rows = []
+    for item in ('app_icon.png', name + '.desktop', '安装.sh', '使用说明.txt', name):
+        path = os.path.join(target, item)
+        digest = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+        rows.append('%s  %s' % (digest, item))
+    _write_text(os.path.join(target, 'SHA256SUMS.txt'), '\n'.join(rows) + '\n', 0o644)
+
     zip_path = os.path.join(output_dir, folder + '.zip')
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as archive:
+        root_info = zipfile.ZipInfo(folder + '/')
+        root_info.create_system = 3
+        root_info.external_attr = ((stat.S_IFDIR | 0o755) << 16)
+        archive.writestr(root_info, b'')
         for base, _dirs, files in os.walk(target):
             for item in files:
                 path = os.path.join(base, item)
-                archive.write(path, os.path.relpath(path, output_dir))
+                rel = os.path.relpath(path, target).replace(os.sep, '/')
+                mode = 0o755 if item in ('安装.sh', name) else 0o644
+                info = zipfile.ZipInfo('%s/%s' % (folder, rel))
+                info.create_system = 3
+                info.external_attr = ((stat.S_IFREG | mode) << 16)
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, open(path, 'rb').read())
     return zip_path
 
 
