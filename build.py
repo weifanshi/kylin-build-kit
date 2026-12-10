@@ -90,7 +90,7 @@ def qemu_command(arch, vm):
     else:
         command += ['-drive', 'file=%s,format=%s,media=disk' % (vm['image'], vm.get('format', 'qcow2'))]
         command += ['-netdev', 'user,id=n1,hostfwd=tcp::%s-:22' % vm['port']]
-        command += ['-device', 'e1000,netdev=n1']
+        command += ['-device', '%s,netdev=n1' % vm.get('nic', 'e1000')]
         command += ['-display', 'none']
     if vm.get('serial'):
         command += ['-serial', 'file:%s' % vm['serial']]
@@ -114,24 +114,30 @@ def source_tar(project, destination):
 
 
 def remote_build(arch, vm, project, cfg):
+    user = cfg.get('ssh', {}).get('user', 'builder')
+    home = '/home/' + user
     name = project.get('remote_dir') or ('kylin-' + os.path.basename(project['source']))
-    remote = '~/kylin-builds/' + name
+    remote = home + '/kylin-builds/' + name
+    archive_remote = home + '/kylin-builds-source.tar.gz'
     ssh = ssh_base(vm, cfg)
     scp = scp_base(vm, cfg)
-    ssh_user_host = '%s@%s' % (cfg.get('ssh', {}).get('user', 'builder'),
-                               cfg.get('ssh', {}).get('host', '127.0.0.1'))
+    ssh_user_host = '%s@%s' % (user, cfg.get('ssh', {}).get('host', '127.0.0.1'))
     with tempfile.TemporaryDirectory() as temp:
         archive = os.path.join(temp, 'source.tar.gz')
         source_tar(project, archive)
-        subprocess.run(scp + [archive, ssh_user_host + ':~/kylin-builds-source.tar.gz'], check=True)
-    subprocess.run(ssh + ['rm -rf %s; mkdir -p %s; tar xzf ~/kylin-builds-source.tar.gz -C %s'
-                          % (remote, remote, remote)], check=True)
+        subprocess.run(scp + [archive, ssh_user_host + ':' + archive_remote], check=True)
+    subprocess.run(ssh + ['rm -rf %s; mkdir -p %s; tar xzf %s -C %s'
+                          % (remote, remote, archive_remote, remote)], check=True)
     installer = project.get('installer') or (
         '~/v37/bin/pyinstaller' if arch == 'x86' else '/opt/py38/bin/python3 -m PyInstaller')
     command = 'cd %s && %s --noconfirm --clean %s' % (remote, installer, project['spec'])
     result = subprocess.run(ssh + [command], text=True)
     if result.returncode != 0:
         raise RuntimeError('%s 构建失败，退出码 %s' % (arch, result.returncode))
+    # 远端改成 ASCII 文件名，避免 Windows scp 对中文远端的协议校验失败
+    ascii_name = '.kylin-package.bin'
+    subprocess.run(ssh + ['mv -f %s/dist/%s %s/dist/%s'
+                          % (remote, project['binary'], remote, ascii_name)], check=True)
     return remote
 
 
@@ -140,7 +146,9 @@ def download_binary(arch, vm, remote, project, cfg, destination):
     ssh_user_host = '%s@%s' % (cfg.get('ssh', {}).get('user', 'builder'),
                                cfg.get('ssh', {}).get('host', '127.0.0.1'))
     binary = project['binary']
-    subprocess.run(scp + ['%s:%s/dist/%s' % (ssh_user_host, remote, binary), destination], check=True)
+    ascii_name = project.get('remote_binary') or '.kylin-package.bin'
+    subprocess.run(scp + ['%s:%s/dist/%s' % (ssh_user_host, remote, ascii_name), destination],
+                   check=True)
     return destination
 
 
