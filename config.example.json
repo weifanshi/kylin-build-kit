@@ -15,6 +15,7 @@
       "memory": 4096,
       "smp": 4,
       "bios": "",
+      "nic": "e1000",
       "serial": "logs/qemu_x86.log"
     },
     "arm": {
