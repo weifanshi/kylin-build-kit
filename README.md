@@ -144,3 +144,10 @@ python build.py --project asset --arch all --skip-vm
 - 目录、二进制名带架构后缀；`slug` 在 `config.json` 的 `projects.*` 中配置；
 - `安装.sh` 把图标复制到 `~/.local/share/icons/hicolor/256x256/apps/`，在 `~/桌面`（或 `~/Desktop`）写 `.desktop` 并 `gio set metadata::trusted`；
 - zip 用 `create_system=3` 写入 Unix 权限，避免解压后丢执行位。
+
+## 发行包输出目录
+
+- `config.json` 的 `output_dir` 指定发行包输出目录，支持绝对路径或相对工具包的路径；
+- 本机设置为 `D:/开发项目文件/_发行包/金融五篇大文章`，打包结果不再写入 `kylin-build-kit/out/`；
+- 工具包只保留脚本、镜像、密钥和源码快照，`out/` 不再作为发行包存放地；
+- `output_dir` 为空或未配置时，仍回退到工具包 `out/`（兼容旧配置）。
