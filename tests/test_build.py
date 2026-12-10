@@ -56,7 +56,7 @@ class BuildKitTests(unittest.TestCase):
             zip_path = build.make_portable(project, binary, 'x86', folder)
             with zipfile.ZipFile(zip_path) as archive:
                 names = archive.namelist()
-            self.assertTrue(any(name.endswith('demo.bin') for name in names))
+            self.assertTrue(any(name.endswith('demo_x86_64') for name in names))
             self.assertTrue(any(name.endswith('使用说明.txt') for name in names))
 
 

@@ -5,6 +5,7 @@ Run from this directory after copying VM images and source projects.
 Only standard-library Python and the system `ssh`, `scp`, `tar` are required.
 """
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -179,6 +180,13 @@ def make_portable(project, binary, arch, output_dir):
         icon_src = os.path.join(os.path.dirname(binary), 'app_icon.png')
     if os.path.isfile(icon_src):
         shutil.copy2(icon_src, os.path.join(target, 'app_icon.png'))
+        os.chmod(os.path.join(target, 'app_icon.png'), 0o644)
+    else:
+        # 无图标的项目使用 1x1 透明 PNG 占位，保证 .desktop 与校验文件完整。
+        placeholder = base64.b64decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+        with open(os.path.join(target, 'app_icon.png'), 'wb') as handle:
+            handle.write(placeholder)
         os.chmod(os.path.join(target, 'app_icon.png'), 0o644)
 
     desktop = '''[Desktop Entry]
