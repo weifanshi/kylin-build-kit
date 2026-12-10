@@ -1,5 +1,5 @@
 {
-  "_说明": "复制为 config.json 后按本机路径修改。source 可以是相对本文件或绝对路径。",
+  "_说明": "复制为 config.json 后按本机路径修改。source 可以是相对本文件或绝对路径；output_dir 为发行包输出目录，相对路径按本工具包目录解析。",
   "ssh": {
     "user": "builder",
     "host": "127.0.0.1",
@@ -52,5 +52,6 @@
       "package_name": "银行对账检查",
       "slug": "bank-recon"
     }
-  }
+  },
+  "output_dir": "out"
 }
