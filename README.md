@@ -117,3 +117,12 @@ python build.py --project asset --arch all --skip-vm
 - 构建脚本会先 `tar` 源码，排除 `.git`、`dist*`、`build`、`__pycache__`；
 - 每个项目打包完会自动关闭本次启动的 QEMU；
 - 镜像、私钥、源码和产物都不要提交 Git（已在 `.gitignore` 排除）。
+
+## Debian 10 镜像适配（本机实践）
+
+原脚本按 Ubuntu bionic 镜像编写；若改用 Debian 10 云镜像（glibc 2.28，Python 3.7），需注意：
+
+- `config.json` 的 `vm.x86.nic` 设为 `virtio-net-pci`（Debian 云内核没有 e1000 驱动）；
+- `build.py` 已支持 `nic` 字段，默认仍是 `e1000`，不影响原 bionic 镜像；
+- 远端路径固定为 `/home/<ssh.user>/kylin-builds`，下载前把中文产物名改成 `.kylin-package.bin`，避免 Windows scp 对中文远端名的协议校验失败；
+- `setup.ps1` 已修正 `Get-Command` 的误报（原先会把 python/ssh/scp/tar 报成 MISS）。
