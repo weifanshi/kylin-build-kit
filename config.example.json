@@ -43,7 +43,10 @@
       "spec": "packaging/audit_charts.spec",
       "binary": "审计图表分析",
       "package_name": "审计图表分析",
-      "slug": "audit-charts"
+      "icon": "projects/audit-charts-kylin/assets/app_icon.png",
+      "installer": "python3 -m PyInstaller",
+      "slug": "audit-charts",
+      "output_dir": "D:/开发项目文件/_发行包/审计图表/v1.23"
     },
     "bank": {
       "source": "projects/bank-recon-tool/银行对账检查",
@@ -51,13 +54,6 @@
       "binary": "银行对账检查",
       "package_name": "银行对账检查",
       "slug": "bank-recon"
-    },
-    "five": {
-      "source": "projects/five-articles-kylin",
-      "spec": "packaging/five_articles.spec",
-      "binary": "金融五篇大文章统计分析",
-      "package_name": "金融五篇大文章统计分析",
-      "slug": "five-articles"
     }
   },
   "output_dir": "out"
