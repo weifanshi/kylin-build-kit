@@ -219,7 +219,12 @@ echo "安装完成：桌面已生成「%s」启动器。"
 ''' % (name, name, name, name, project['package_name'], name, name, name, name)
     _write_text(os.path.join(target, '安装.sh'), install, 0o755)
 
-    readme = '''%s（%s）便携版
+    readme_src = project.get('readme')
+    if readme_src and os.path.isfile(readme_src):
+        shutil.copy2(readme_src, os.path.join(target, '使用说明.txt'))
+        os.chmod(os.path.join(target, '使用说明.txt'), 0o644)
+    else:
+        readme = '''%s（%s）便携版
 
 一、适用系统
 - %s：麒麟 V10 桌面/服务器版
@@ -238,7 +243,7 @@ echo "安装完成：桌面已生成「%s」启动器。"
 四、校验
 sha256sum -c SHA256SUMS.txt
 ''' % (project['package_name'], arch, label, name)
-    _write_text(os.path.join(target, '使用说明.txt'), readme, 0o644, bom=True)
+        _write_text(os.path.join(target, '使用说明.txt'), readme, 0o644, bom=True)
 
     rows = []
     for item in ('app_icon.png', name + '.desktop', '安装.sh', '使用说明.txt', name):
